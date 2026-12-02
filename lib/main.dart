@@ -24,6 +24,7 @@ import 'providers/notifications_provider.dart';
 import 'providers/rescue_alerts_provider.dart';
 import 'repositories/rescue_push_repository.dart';
 import 'utils/push_navigation.dart';
+import 'repositories/push_token_repository.dart';
 import 'models/user_role.dart';
 import 'repositories/auth_repository.dart';
 import 'repositories/pet_repository.dart';
@@ -51,8 +52,10 @@ void main() async {
     cacheSizeBytes: 100 * 1024 * 1024,
   );
 
-  // A tapped rescue notification opens the rescue list (Android only).
+  // A tapped notification opens the matching screen (Android only).
   await initPushNavigation();
+  // Register this phone for adoption updates and admin alerts.
+  PushTokenService.instance.start();
 
   final authRepository = AuthRepository();
   final petRepository = PetRepository();

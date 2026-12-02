@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:provider/provider.dart';
+import 'package:stray_pets_mu/providers/language_provider.dart';
 import 'package:stray_pets_mu/theme/app_theme.dart';
+import 'package:stray_pets_mu/utils/districts.dart';
+import 'package:stray_pets_mu/widgets/district_field.dart';
 
 class AddPetScreen extends StatefulWidget {
   const AddPetScreen({super.key});
@@ -15,6 +19,7 @@ class _AddPetScreenState extends State<AddPetScreen> {
   final _ageController = TextEditingController();
   String _type = 'dogs'; String _gender = 'Male';
   bool _vaccinated = false; bool _sterilized = false; bool _dewormed = false; bool _isLoading = false;
+  String? _district;
   final _types = ['dogs', 'cats', 'others'];
   final _genders = ['Male', 'Female'];
 
@@ -25,7 +30,9 @@ class _AddPetScreenState extends State<AddPetScreen> {
     }
     setState(() => _isLoading = true);
     try {
+      final district = _district ?? districtFromText(_locationController.text);
       await FirebaseFirestore.instance.collection('pets').add({
+        if (district != null) 'district': district,
         'name': _nameController.text.trim(), 'type': _type,
         'location': _locationController.text.trim(),
         'description': _descriptionController.text.trim(),
@@ -51,6 +58,12 @@ class _AddPetScreenState extends State<AddPetScreen> {
         _f(_nameController, 'Pet Name', Icons.pets),
         const SizedBox(height: 16), _f(_ageController, 'Age', Icons.cake_outlined),
         const SizedBox(height: 16), _f(_locationController, 'Location', Icons.location_on_outlined),
+        const SizedBox(height: 16),
+        DistrictField(
+          value: _district,
+          lang: context.watch<LanguageProvider>().lang,
+          onChanged: (d) => setState(() => _district = d),
+        ),
         const SizedBox(height: 16), _f(_imageUrlController, 'Image URL', Icons.image_outlined),
         const SizedBox(height: 16), _f(_descriptionController, 'Description', Icons.description_outlined, maxLines: 4),
         const SizedBox(height: 16),

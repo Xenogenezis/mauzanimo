@@ -29,10 +29,11 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    // The app was opened by tapping a rescue notification.
-    if (takePendingRescueOpen()) {
+    // The app was opened by tapping a phone notification.
+    final target = takePendingPushOpen();
+    if (target != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) openRescueList(Navigator.of(context));
+        if (mounted) openPushTarget(Navigator.of(context), target);
       });
     }
   }

@@ -13,6 +13,8 @@ import '../sightings/sightings_screen.dart';
 import '../../widgets/app_image.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../utils/distance_sort.dart';
+import '../../utils/districts.dart';
+import '../../widgets/district_field.dart';
 import '../../utils/geo_utils.dart';
 import '../../utils/location_service.dart';
 import '../../utils/moderation.dart';
@@ -39,6 +41,7 @@ class _LostFoundScreenState extends State<LostFoundScreen> {
   LocationFix? _myFix;
   bool _sortByDistance = false;
   bool _locating = false;
+  String? _district;
 
   @override
   void initState() {
@@ -92,6 +95,44 @@ class _LostFoundScreenState extends State<LostFoundScreen> {
     final fix = _myFix;
     if (fix == null) return null;
     return distanceKmToGeo(data['geo'], fix.latitude, fix.longitude);
+  }
+
+  /// Stored district, else the one named by the location or nearest the pin.
+  String? _districtOf(Map<String, dynamic> data) {
+    final geo = data['geo'];
+    return effectiveDistrict(
+      data['district'] as String?,
+      data['location'] as String?,
+      lat: geo is GeoPoint ? geo.latitude : null,
+      lng: geo is GeoPoint ? geo.longitude : null,
+    );
+  }
+
+  Future<void> _pickDistrict(String lang) async {
+    // A record so "All districts" (null) is distinguishable from dismissing.
+    final picked = await showModalBottomSheet<(String?,)>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            ListTile(
+              title: Text(AppStrings.get('district_all', lang)),
+              trailing: _district == null ? const Icon(Icons.check, color: Colors.orange) : null,
+              onTap: () => Navigator.pop(ctx, (null,)),
+            ),
+            for (final d in kDistricts)
+              ListTile(
+                title: Text(districtLabel(d, lang)),
+                trailing: _district == d ? const Icon(Icons.check, color: Colors.orange) : null,
+                onTap: () => Navigator.pop(ctx, (d,)),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && mounted) setState(() => _district = picked.$1);
   }
 
   @override
@@ -149,8 +190,34 @@ class _LostFoundScreenState extends State<LostFoundScreen> {
             child: ListView.builder(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: _filters.length + 1,
+              itemCount: _filters.length + 2,
               itemBuilder: (context, index) {
+                if (index == _filters.length + 1) {
+                  final on = _district != null;
+                  return Padding(
+                    padding: const EdgeInsets.only(left: 8),
+                    child: ChoiceChip(
+                      key: const Key('lf_district_chip'),
+                      avatar: Icon(Icons.map_outlined,
+                          size: 16, color: on ? Colors.white : AppTheme.textDark),
+                      showCheckmark: false,
+                      label: Text(on
+                          ? districtLabel(_district!, lang)
+                          : AppStrings.get('district_all', lang)),
+                      selected: on,
+                      onSelected: (_) => _pickDistrict(lang),
+                      selectedColor: Colors.orange,
+                      labelStyle: TextStyle(
+                        color: on ? Colors.white : AppTheme.textDark,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      backgroundColor: AppTheme.lightGrey,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                  );
+                }
                 if (index == _filters.length) {
                   return ChoiceChip(
                     avatar: _locating
@@ -241,6 +308,9 @@ class _LostFoundScreenState extends State<LostFoundScreen> {
 
                 var docs = withoutHidden(snapshot.data?.docs ?? <QueryDocumentSnapshot>[],
                     (d) => d.data() as Map<String, dynamic>?);
+                if (_district != null) {
+                  docs = docs.where((d) => _districtOf(d.data() as Map<String, dynamic>) == _district).toList();
+                }
                 if (_sortByDistance && _myFix != null) {
                   docs = sortByDistance(
                     docs,

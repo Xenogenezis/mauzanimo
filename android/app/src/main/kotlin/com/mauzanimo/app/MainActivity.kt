@@ -9,21 +9,35 @@ import io.flutter.embedding.android.FlutterActivity
 class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        createRescueAlertsChannel()
+        createNotificationChannels()
     }
 
-    // Channel used by rescue push notifications (the notifyNearbyRescuers
-    // Cloud Function sends with channelId "rescue_alerts"). Creating a
-    // channel that already exists is a no-op.
-    private fun createRescueAlertsChannel() {
+    // Channels used by the Cloud Functions in functions/index.js (they send
+    // with these channelIds). Creating a channel that already exists is a
+    // no-op, so this is safe on every start.
+    private fun createNotificationChannels() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        val channel = NotificationChannel(
-            "rescue_alerts",
-            "Rescue alerts",
-            NotificationManager.IMPORTANCE_HIGH,
-        ).apply {
-            description = "Rescue requests near the area you chose"
-        }
-        getSystemService(NotificationManager::class.java)?.createNotificationChannel(channel)
+        val manager = getSystemService(NotificationManager::class.java) ?: return
+        manager.createNotificationChannel(
+            NotificationChannel(
+                "rescue_alerts",
+                "Rescue alerts",
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply { description = "Rescue requests near the area you chose" },
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                "updates",
+                "Adoption updates",
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply { description = "News about your adoption requests and lost pets" },
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                "admin_alerts",
+                "Admin alerts",
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply { description = "New submissions for the team to review" },
+        )
     }
 }

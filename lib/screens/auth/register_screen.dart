@@ -11,6 +11,7 @@ import 'package:stray_pets_mu/utils/email_verification.dart';
 import 'package:stray_pets_mu/models/user_role.dart';
 import 'package:flutter/gestures.dart';
 import 'package:stray_pets_mu/screens/info/privacy_screen.dart';
+import 'package:stray_pets_mu/screens/info/terms_screen.dart';
 import 'package:stray_pets_mu/utils/validators.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -29,6 +30,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   late final TapGestureRecognizer _privacyTap = TapGestureRecognizer()
     ..onTap = () => Navigator.push(
         context, MaterialPageRoute(builder: (_) => const PrivacyScreen()));
+  late final TapGestureRecognizer _termsTap = TapGestureRecognizer()
+    ..onTap = () => Navigator.push(
+        context, MaterialPageRoute(builder: (_) => const TermsScreen()));
 
   @override
   void initState() {
@@ -42,6 +46,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   void dispose() {
     _privacyTap.dispose();
+    _termsTap.dispose();
     _nameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
@@ -146,9 +151,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 16),
               Text.rich(
                 TextSpan(
-                  text: AppStrings.get('acct_agree_prefix', lang),
+                  text: AppStrings.get('terms_agree_prefix', lang),
                   style: TextStyle(fontSize: 13, color: textColor.withValues(alpha: 0.7)),
                   children: [
+                    TextSpan(
+                      text: AppStrings.get('terms_link', lang),
+                      recognizer: _termsTap,
+                      style: const TextStyle(
+                        color: AppTheme.primary,
+                        fontWeight: FontWeight.w600,
+                        decoration: TextDecoration.underline,
+                      ),
+                    ),
+                    TextSpan(text: AppStrings.get('terms_and', lang)),
                     TextSpan(
                       text: AppStrings.get('acct_privacy_policy', lang),
                       recognizer: _privacyTap,

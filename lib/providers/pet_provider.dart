@@ -186,10 +186,17 @@ class PetProvider extends ChangeNotifier {
     final trimmed = name.trim();
     if (trimmed.isEmpty || !canSaveSearch) return false;
     final now = DateTime.now();
+    // The clock can repeat within a tick (coarse on Windows): keep ids unique
+    // so deleting one search never removes another.
+    var stamp = now.microsecondsSinceEpoch;
+    final taken = {for (final s in _savedSearches) s.id};
+    while (taken.contains('$stamp')) {
+      stamp++;
+    }
     _savedSearches = [
       ..._savedSearches,
       SavedSearch(
-        id: now.microsecondsSinceEpoch.toString(),
+        id: '$stamp',
         name: trimmed,
         typeFilter: _selectedFilter,
         filters: filters ?? _listFilters,

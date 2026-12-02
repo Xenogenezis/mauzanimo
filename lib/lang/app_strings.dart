@@ -10,6 +10,8 @@ import 'strings_account.dart';
 import 'strings_notify.dart';
 import 'strings_alerts.dart';
 import 'strings_rescue.dart';
+import 'strings_terms.dart';
+import 'strings_district.dart';
 
 class AppStrings {
   static Map<String, Map<String, String>> translations = {
@@ -1286,6 +1288,8 @@ class AppStrings {
     notifyStrings,
     alertsStrings,
     rescueStrings,
+    termsStrings,
+    districtStrings,
   ];
 
   static String? _lookup(String key, String lang) {

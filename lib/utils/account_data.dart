@@ -82,6 +82,8 @@ const List<AccountCollectionPlan> accountDeletionPlan = [
   AccountCollectionPlan('rescue_reports', 'reporterId', AccountDataAction.keep),
   // Rescue phone notifications: the rescuer's area and device tokens.
   AccountCollectionPlan('rescue_subscribers', null, AccountDataAction.delete),
+  // Phone notifications (adoption updates, admin alerts): device tokens.
+  AccountCollectionPlan('push_tokens', null, AccountDataAction.delete),
   AccountCollectionPlan('users', null, AccountDataAction.delete),
 ];
 
@@ -89,6 +91,7 @@ const List<AccountCollectionPlan> accountDeletionPlan = [
 const List<AccountCollectionPlan> accountExportPlan = [
   // Rescue phone notifications: the area the rescuer chose and device tokens.
   AccountCollectionPlan('rescue_subscribers', null, AccountDataAction.keep),
+  AccountCollectionPlan('push_tokens', null, AccountDataAction.keep),
   AccountCollectionPlan('pets', 'uploadedBy', AccountDataAction.keep),
   AccountCollectionPlan('lostfound', 'userId', AccountDataAction.keep),
   AccountCollectionPlan('sightings', 'reporterId', AccountDataAction.keep),

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:provider/provider.dart';
+import 'package:stray_pets_mu/providers/language_provider.dart';
 import 'package:stray_pets_mu/theme/app_theme.dart';
+import 'package:stray_pets_mu/utils/districts.dart';
+import 'package:stray_pets_mu/widgets/district_field.dart';
 
 class EditPetScreen extends StatefulWidget {
   final String petId;
@@ -20,6 +24,7 @@ class _EditPetScreenState extends State<EditPetScreen> {
   late bool _vaccinated;
   late bool _sterilized;
   late bool _dewormed;
+  String? _district;
   bool _isLoading = false;
   final _types = ['dogs', 'cats', 'others'];
   final _genders = ['Male', 'Female'];
@@ -37,6 +42,8 @@ class _EditPetScreenState extends State<EditPetScreen> {
     _vaccinated = widget.pet['vaccinated'] == true;
     _sterilized = widget.pet['sterilized'] == true;
     _dewormed = widget.pet['dewormed'] == true;
+    // Older listings have no district: suggest the one the location names.
+    _district = effectiveDistrict(widget.pet['district'] as String?, widget.pet['location'] as String?);
   }
 
   Future<void> _save() async {
@@ -57,6 +64,7 @@ class _EditPetScreenState extends State<EditPetScreen> {
         'vaccinated': _vaccinated,
         'sterilized': _sterilized,
         'dewormed': _dewormed,
+        if (_district != null) 'district': _district,
       });
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Listing updated successfully')));
@@ -90,6 +98,12 @@ class _EditPetScreenState extends State<EditPetScreen> {
           _f(_ageController, 'Age', Icons.cake_outlined),
           const SizedBox(height: 16),
           _f(_locationController, 'Location', Icons.location_on_outlined),
+          const SizedBox(height: 16),
+          DistrictField(
+            value: _district,
+            lang: context.watch<LanguageProvider>().lang,
+            onChanged: (d) => setState(() => _district = d),
+          ),
           const SizedBox(height: 16),
           _f(_descriptionController, 'Description', Icons.description_outlined, maxLines: 4),
           const SizedBox(height: 16),

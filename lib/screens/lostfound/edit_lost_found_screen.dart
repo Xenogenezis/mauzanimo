@@ -5,6 +5,8 @@ import '../../theme/app_theme.dart';
 import '../../theme/adaptive_colors.dart';
 import '../../lang/app_strings.dart';
 import '../../providers/language_provider.dart';
+import '../../utils/districts.dart';
+import '../../widgets/district_field.dart';
 
 class EditLostFoundScreen extends StatefulWidget {
   final String reportId;
@@ -27,6 +29,7 @@ class _EditLostFoundScreenState extends State<EditLostFoundScreen> {
   late final TextEditingController _imageUrlController;
   late String _type;
   late String _animalType;
+  String? _district;
   bool _isLoading = false;
 
   final _types = ['Lost', 'Found'];
@@ -59,6 +62,14 @@ class _EditLostFoundScreenState extends State<EditLostFoundScreen> {
     );
     _type = widget.report['type'] ?? 'Lost';
     _animalType = widget.report['animalType'] ?? 'Dog';
+    // Older posts have no district: suggest one from the location or pin.
+    final geo = widget.report['geo'];
+    _district = effectiveDistrict(
+      widget.report['district'] as String?,
+      widget.report['location'] as String?,
+      lat: geo is GeoPoint ? geo.latitude : null,
+      lng: geo is GeoPoint ? geo.longitude : null,
+    );
   }
 
   @override
@@ -99,6 +110,7 @@ class _EditLostFoundScreenState extends State<EditLostFoundScreen> {
         'location': _locationController.text.trim(),
         'contact': _contactController.text.trim(),
         'imageUrl': _imageUrlController.text.trim(),
+        if (_district != null) 'district': _district,
         'updatedAt': FieldValue.serverTimestamp(),
       });
 
@@ -216,6 +228,8 @@ class _EditLostFoundScreenState extends State<EditLostFoundScreen> {
               AppStrings.get('location', lang),
               Icons.location_on_outlined,
             ),
+            const SizedBox(height: 16),
+            DistrictField(value: _district, lang: lang, onChanged: (d) => setState(() => _district = d)),
             const SizedBox(height: 16),
             _field(
               _contactController,

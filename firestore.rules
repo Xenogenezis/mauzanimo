@@ -75,6 +75,13 @@ service cloud.firestore {
         || (resource != null && resource.data.get('uploaderEmail', null) == request.resource.data.uploaderEmail);
     }
 
+    // Optional district: one of kDistricts in lib/utils/districts.dart.
+    function districtOk() {
+      return request.resource.data.get('district', null) == null
+        || request.resource.data.district in ['port_louis', 'pamplemousses', 'riviere_du_rempart',
+             'flacq', 'grand_port', 'savanne', 'black_river', 'plaines_wilhems', 'moka', 'rodrigues'];
+    }
+
     // Optional GeoPoint must be a GeoPoint when present.
     function validGeo() {
       return !('geo' in request.resource.data) || request.resource.data.geo is latlng;
@@ -163,7 +170,7 @@ service cloud.firestore {
         && boolOk(d.get('isUserUpload', null))
         && d.get('status', 'available') in ['available', 'pending', 'adopted']
         && (d.get('adoptionFee', null) == null || d.adoptionFee is map)
-        && validGeo() && saneContent() && noPublicEmail();
+        && validGeo() && districtOk() && saneContent() && noPublicEmail();
     }
 
     match /pets/{petId} {
@@ -172,7 +179,7 @@ service cloud.firestore {
       allow create: if (createsAsSelf('uploadedBy')
           && keysOnly(['name', 'type', 'location', 'description', 'imageUrl', 'age', 'gender',
                        'vaccinated', 'sterilized', 'dewormed', 'status', 'contact', 'uploadedBy',
-                       'uploaderEmail', 'isUserUpload', 'adoptionFee', 'geo', 'createdAt'])
+                       'uploaderEmail', 'isUserUpload', 'adoptionFee', 'geo', 'district', 'createdAt'])
           && request.resource.data.get('status', 'available') == 'available'
           && stampedNow('createdAt')
           && petFieldsOk())
@@ -183,7 +190,7 @@ service cloud.firestore {
       allow update: if (ownsDoc('uploadedBy')
           && onlyChanges(['name', 'type', 'location', 'description', 'imageUrl', 'age', 'gender',
                           'contact', 'vaccinated', 'sterilized', 'dewormed', 'status',
-                          'adoptionFee', 'geo', 'uploaderEmail', 'updatedAt'])
+                          'adoptionFee', 'geo', 'district', 'uploaderEmail', 'updatedAt'])
           && updatedNow()
           && petFieldsOk())
         || isAdmin()
@@ -305,7 +312,7 @@ service cloud.firestore {
         && strOk(d.get('animalType', null), 40)
         && strOk(d.get('location', null), 200)
         && strOk(d.get('contact', null), 60)
-        && validGeo() && saneContent();
+        && validGeo() && districtOk() && saneContent();
     }
 
     match /lostfound/{reportId} {
@@ -313,13 +320,13 @@ service cloud.firestore {
       // add_lost_found_screen.dart, and LostFound.toMap via LostFoundRepository.
       allow create: if createsAsSelf('userId')
         && keysOnly(['type', 'animalType', 'description', 'location', 'contact', 'imageUrl',
-                     'geo', 'userId', 'createdAt'])
+                     'geo', 'district', 'userId', 'createdAt'])
         && stampedNow('createdAt')
         && lostFoundFieldsOk();
       // edit_lost_found_screen.dart. userId, createdAt, hidden are immutable.
       allow update: if (ownsDoc('userId')
           && onlyChanges(['type', 'animalType', 'description', 'location', 'contact',
-                          'imageUrl', 'geo', 'updatedAt'])
+                          'imageUrl', 'geo', 'district', 'updatedAt'])
           && updatedNow()
           && lostFoundFieldsOk())
         || isAdmin();
@@ -471,6 +478,25 @@ service cloud.firestore {
       allow get: if isOwner(userId);
       allow create, update: if isOwner(userId) && isVolunteerOrAbove() && rescueSubscriberOk();
       // Switching phone notifications off, or deleting the account.
+      allow delete: if isOwner(userId) || isSuperAdmin();
+    }
+
+    // Phone notifications about the user's own activity (adoption updates,
+    // sightings) and, for admins, new submissions. Written by
+    // PushTokenService; read only by the Cloud Functions (Admin SDK).
+    function pushTokensDocOk() {
+      let d = request.resource.data;
+      return keysOnly(['tokens', 'lang', 'updatedAt'])
+        && d.tokens is list && d.tokens.size() >= 1 && d.tokens.size() <= 5
+        && pushTokenOk(d.tokens, 0) && pushTokenOk(d.tokens, 1) && pushTokenOk(d.tokens, 2)
+        && pushTokenOk(d.tokens, 3) && pushTokenOk(d.tokens, 4)
+        && d.lang in ['en', 'fr', 'mfe']
+        && d.updatedAt == request.time;
+    }
+
+    match /push_tokens/{userId} {
+      allow get: if isOwner(userId);
+      allow create, update: if isOwner(userId) && pushTokensDocOk();
       allow delete: if isOwner(userId) || isSuperAdmin();
     }
 

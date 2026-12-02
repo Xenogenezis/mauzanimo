@@ -5,6 +5,7 @@ import 'package:stray_pets_mu/providers/language_provider.dart';
 import 'package:stray_pets_mu/repositories/account_repository.dart';
 import 'package:stray_pets_mu/screens/auth/login_screen.dart';
 import 'package:stray_pets_mu/screens/info/privacy_screen.dart';
+import 'package:stray_pets_mu/screens/info/terms_screen.dart';
 import 'package:stray_pets_mu/theme/adaptive_colors.dart';
 import 'package:stray_pets_mu/theme/app_theme.dart';
 import 'package:stray_pets_mu/utils/account_data.dart';
@@ -146,6 +147,16 @@ class _AccountSectionState extends State<AccountSection> {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.push(
                   context, MaterialPageRoute(builder: (_) => const PrivacyScreen())),
+            ),
+            const Divider(height: 1),
+            ListTile(
+              key: const Key('acct_terms'),
+              leading: const Icon(Icons.description_outlined, color: AppTheme.primary),
+              title: Text(t('acct_terms')),
+              subtitle: Text(t('acct_terms_sub')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.push(
+                  context, MaterialPageRoute(builder: (_) => const TermsScreen())),
             ),
             const Divider(height: 1),
             ListTile(

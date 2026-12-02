@@ -15,6 +15,8 @@ import 'package:stray_pets_mu/providers/language_provider.dart';
 import 'package:stray_pets_mu/utils/location_service.dart';
 import 'package:stray_pets_mu/utils/offline_write.dart';
 import 'package:stray_pets_mu/widgets/location_picker.dart';
+import 'package:stray_pets_mu/utils/districts.dart';
+import 'package:stray_pets_mu/widgets/district_field.dart';
 
 class AddLostFoundScreen extends StatefulWidget {
   const AddLostFoundScreen({super.key});
@@ -31,6 +33,7 @@ class _AddLostFoundScreenState extends State<AddLostFoundScreen> {
   LatLng? _gps;
   LatLng? _pin;
   bool _locating = false;
+  String? _district;
 
   String _t(String key) => AppStrings.get(key, context.read<LanguageProvider>().lang);
 
@@ -82,6 +85,9 @@ class _AddLostFoundScreenState extends State<AddLostFoundScreen> {
       return;
     }
     setState(() => _isLoading = true);
+    // Not chosen: use the place named in the location, else the map pin.
+    final district = _district ??
+        effectiveDistrict(null, _locationController.text, lat: _pin?.latitude, lng: _pin?.longitude);
     try {
       await writeOfflineFirst(FirebaseFirestore.instance.collection('lostfound').doc().set({
         'type': _type, 'animalType': _animalType,
@@ -92,6 +98,7 @@ class _AddLostFoundScreenState extends State<AddLostFoundScreen> {
             ? 'data:image/jpeg;base64,${base64Encode(_photo!)}'
             : _imageUrlController.text.trim(),
         if (_pin != null) 'geo': GeoPoint(_pin!.latitude, _pin!.longitude),
+        if (district != null) 'district': district,
         'userId': FirebaseAuth.instance.currentUser?.uid,
         'createdAt': FieldValue.serverTimestamp(),
       }));
@@ -171,6 +178,8 @@ class _AddLostFoundScreenState extends State<AddLostFoundScreen> {
       _f(_descriptionController, AppStrings.get('ui_lf_describe_animal', lang), Icons.description_outlined, maxLines: 3),
       const SizedBox(height: 16),
       _f(_locationController, AppStrings.get('ui_lf_last_seen_location', lang), Icons.location_on_outlined),
+      const SizedBox(height: 16),
+      DistrictField(value: _district, lang: lang, onChanged: (d) => setState(() => _district = d)),
       const SizedBox(height: 16),
       _f(_contactController, AppStrings.get('ui_lf_contact_number', lang), Icons.phone_outlined, keyboardType: TextInputType.phone),
       const SizedBox(height: 16),

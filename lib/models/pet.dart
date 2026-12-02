@@ -20,6 +20,9 @@ class Pet {
   final DateTime? createdAt;
   final AdoptionFee? adoptionFee;
 
+  /// One of kDistricts (utils/districts.dart), or null on older posts.
+  final String? district;
+
   /// Hidden by a moderator after a report; lists filter these out.
   final bool hidden;
 
@@ -42,6 +45,7 @@ class Pet {
     this.isUserUpload = false,
     this.createdAt,
     this.adoptionFee,
+    this.district,
     this.hidden = false,
   });
 
@@ -70,6 +74,7 @@ class Pet {
           ? AdoptionFee.fromMap(map['adoptionFee'] as Map<String, dynamic>)
           : null,
       hidden: map['hidden'] == true,
+      district: map['district'] is String ? map['district'] as String : null,
     );
   }
 
@@ -91,6 +96,7 @@ class Pet {
       'uploaderEmail': uploaderEmail,
       'isUserUpload': isUserUpload,
       'adoptionFee': adoptionFee?.toMap(),
+      if (district != null) 'district': district,
     };
   }
 
@@ -113,6 +119,7 @@ class Pet {
     bool? isUserUpload,
     DateTime? createdAt,
     AdoptionFee? adoptionFee,
+    String? district,
     bool? hidden,
   }) {
     return Pet(
@@ -135,6 +142,7 @@ class Pet {
       createdAt: createdAt ?? this.createdAt,
       adoptionFee: adoptionFee ?? this.adoptionFee,
       hidden: hidden ?? this.hidden,
+      district: district ?? this.district,
     );
   }
 }

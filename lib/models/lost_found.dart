@@ -9,6 +9,9 @@ class LostFound {
   final DateTime? createdAt;
   final String? userId;
 
+  /// One of kDistricts (utils/districts.dart), or null on older posts.
+  final String? district;
+
   LostFound({
     required this.id,
     required this.type,
@@ -19,6 +22,7 @@ class LostFound {
     this.imageUrl,
     this.createdAt,
     this.userId,
+    this.district,
   });
 
   factory LostFound.fromMap(String id, Map<String, dynamic> map) {
@@ -34,6 +38,7 @@ class LostFound {
           ? (map['createdAt'] as dynamic).toDate()
           : null,
       userId: map['userId'],
+      district: map['district'] is String ? map['district'] as String : null,
     );
   }
 
@@ -46,6 +51,7 @@ class LostFound {
       'contact': contact,
       'imageUrl': imageUrl,
       'userId': userId,
+      if (district != null) 'district': district,
     };
   }
 
@@ -59,6 +65,7 @@ class LostFound {
     String? imageUrl,
     DateTime? createdAt,
     String? userId,
+    String? district,
   }) {
     return LostFound(
       id: id ?? this.id,
@@ -70,6 +77,7 @@ class LostFound {
       imageUrl: imageUrl ?? this.imageUrl,
       createdAt: createdAt ?? this.createdAt,
       userId: userId ?? this.userId,
+      district: district ?? this.district,
     );
   }
 }

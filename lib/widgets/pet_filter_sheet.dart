@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:stray_pets_mu/lang/app_strings.dart';
 import 'package:stray_pets_mu/models/pet_filters.dart';
 import 'package:stray_pets_mu/theme/app_theme.dart';
+import 'package:stray_pets_mu/utils/districts.dart';
+import 'package:stray_pets_mu/widgets/district_field.dart';
 
 /// Saves the search under a name; returns false when it was refused
 /// (for example the saved-search limit is reached).
@@ -163,6 +165,25 @@ class _PetFilterSheetState extends State<_PetFilterSheet> {
                 _chip(_t('age_${a.name}'), _f.ageGroup == a,
                     () => setState(() => _f = _f.copyWith(ageGroup: a))),
             ]),
+            _heading('district'),
+            DropdownButtonFormField<String?>(
+              // Keyed on the value so "Reset" redraws it empty.
+              key: ValueKey('filter_district_${_f.district}'),
+              initialValue: _f.district,
+              isExpanded: true,
+              decoration: InputDecoration(
+                isDense: true,
+                prefixIcon: const Icon(Icons.map_outlined),
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              items: [
+                DropdownMenuItem<String?>(value: null, child: Text(_t('district_any'))),
+                for (final d in kDistricts)
+                  DropdownMenuItem<String?>(value: d, child: Text(districtLabel(d, widget.lang))),
+              ],
+              onChanged: (d) => setState(() =>
+                  _f = d == null ? _f.copyWith(clearDistrict: true) : _f.copyWith(district: d)),
+            ),
             _heading('health_status'),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,

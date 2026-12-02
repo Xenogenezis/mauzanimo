@@ -1,3 +1,4 @@
+import '../utils/districts.dart';
 import 'pet.dart';
 
 /// How the pet list is ordered.
@@ -16,6 +17,9 @@ class PetFilters {
   final bool availableOnly;
   final PetSort sort;
 
+  /// One of kDistricts, or null for any district.
+  final String? district;
+
   const PetFilters({
     this.gender,
     this.ageGroup = AgeGroup.any,
@@ -23,6 +27,7 @@ class PetFilters {
     this.sterilizedOnly = false,
     this.availableOnly = false,
     this.sort = PetSort.newest,
+    this.district,
   });
 
   static const none = PetFilters();
@@ -33,7 +38,8 @@ class PetFilters {
       (ageGroup != AgeGroup.any ? 1 : 0) +
       (vaccinatedOnly ? 1 : 0) +
       (sterilizedOnly ? 1 : 0) +
-      (availableOnly ? 1 : 0);
+      (availableOnly ? 1 : 0) +
+      (district != null ? 1 : 0);
 
   bool get isDefault => activeCount == 0 && sort == PetSort.newest;
 
@@ -45,6 +51,8 @@ class PetFilters {
     bool? sterilizedOnly,
     bool? availableOnly,
     PetSort? sort,
+    String? district,
+    bool clearDistrict = false,
   }) =>
       PetFilters(
         gender: clearGender ? null : (gender ?? this.gender),
@@ -53,6 +61,7 @@ class PetFilters {
         sterilizedOnly: sterilizedOnly ?? this.sterilizedOnly,
         availableOnly: availableOnly ?? this.availableOnly,
         sort: sort ?? this.sort,
+        district: clearDistrict ? null : (district ?? this.district),
       );
 
   /// Whether [p] passes every active filter (sort is ignored).
@@ -62,6 +71,10 @@ class PetFilters {
     if (sterilizedOnly && !p.sterilized) return false;
     if (availableOnly && p.status != 'available') return false;
     if (ageGroup != AgeGroup.any && ageGroupOf(p.age) != ageGroup) {
+      return false;
+    }
+    // Older posts have no district: use the one their location names.
+    if (district != null && effectiveDistrict(p.district, p.location) != district) {
       return false;
     }
     return true;
@@ -88,6 +101,7 @@ class PetFilters {
         'sterilizedOnly': sterilizedOnly,
         'availableOnly': availableOnly,
         'sort': sort.name,
+        if (district != null) 'district': district,
       };
 
   /// Lenient: unknown or missing values fall back to the defaults, so
@@ -103,6 +117,9 @@ class PetFilters {
       sterilizedOnly: json['sterilizedOnly'] == true,
       availableOnly: json['availableOnly'] == true,
       sort: byName(PetSort.values, json['sort'], PetSort.newest),
+      district: json['district'] is String && isDistrict(json['district'] as String)
+          ? json['district'] as String
+          : null,
     );
   }
 
@@ -114,11 +131,12 @@ class PetFilters {
       other.vaccinatedOnly == vaccinatedOnly &&
       other.sterilizedOnly == sterilizedOnly &&
       other.availableOnly == availableOnly &&
-      other.sort == sort;
+      other.sort == sort &&
+      other.district == district;
 
   @override
   int get hashCode => Object.hash(
-      gender, ageGroup, vaccinatedOnly, sterilizedOnly, availableOnly, sort);
+      gender, ageGroup, vaccinatedOnly, sterilizedOnly, availableOnly, sort, district);
 
   static DateTime _date(Pet p) =>
       p.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0);

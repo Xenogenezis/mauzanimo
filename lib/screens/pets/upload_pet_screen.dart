@@ -10,6 +10,8 @@ import 'dart:convert';
 import 'package:stray_pets_mu/theme/app_theme.dart';
 import 'package:provider/provider.dart';
 import 'package:stray_pets_mu/providers/language_provider.dart';
+import 'package:stray_pets_mu/utils/districts.dart';
+import 'package:stray_pets_mu/widgets/district_field.dart';
 
 class UploadPetScreen extends StatefulWidget {
   const UploadPetScreen({super.key});
@@ -27,6 +29,7 @@ class _UploadPetScreenState extends State<UploadPetScreen> {
   bool _vaccinated = false;
   bool _sterilized = false;
   bool _dewormed = false;
+  String? _district;
 bool _isLoading = false;
   bool _submitted = false;
   Uint8List? _previewBytes;
@@ -166,7 +169,9 @@ bool _isLoading = false;
         imageBase64 = 'data:image/jpeg;base64,${base64Encode(_previewBytes!)}';
       }
       final user = FirebaseAuth.instance.currentUser;
+      final district = _district ?? districtFromText(_locationController.text);
       await FirebaseFirestore.instance.collection('pets').add({
+        if (district != null) 'district': district,
         'name': _nameController.text.trim(),
         'type': _type,
         'location': _locationController.text.trim(),
@@ -268,6 +273,12 @@ bool _isLoading = false;
       _f(_ageController, 'Age (e.g. 2 years)', Icons.cake_outlined),
       const SizedBox(height: 16),
       _f(_locationController, 'Location', Icons.location_on_outlined),
+      const SizedBox(height: 16),
+      DistrictField(
+        value: _district,
+        lang: Provider.of<LanguageProvider>(context).lang,
+        onChanged: (d) => setState(() => _district = d),
+      ),
       const SizedBox(height: 16),
       _f(_descriptionController, 'Tell us about your pet', Icons.description_outlined, maxLines: 4),
       const SizedBox(height: 16),

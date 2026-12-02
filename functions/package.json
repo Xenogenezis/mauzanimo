@@ -1,13 +1,13 @@
 {
   "name": "mauzanimo-functions",
-  "description": "Cloud Functions for MauZanimo: push notifications for nearby rescue requests.",
+  "description": "Cloud Functions for MauZanimo: push notifications for rescue requests, adoption updates and admin alerts.",
   "private": true,
   "main": "index.js",
   "engines": {
     "node": "20"
   },
   "scripts": {
-    "test": "node --test test/"
+    "test": "node --test \"test/**/*.test.js\""
   },
   "dependencies": {
     "firebase-admin": "^12.7.0",

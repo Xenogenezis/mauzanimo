@@ -390,10 +390,18 @@ void main() {
       expect(isRescuePush({'type': 'rescue', 'reportId': 'r1'}), isTrue);
       expect(isRescuePush({'type': 'adoption'}), isFalse);
       expect(isRescuePush({}), isFalse);
+    });
 
-      setPendingRescueOpenForTest(true);
-      expect(takePendingRescueOpen(), isTrue);
-      expect(takePendingRescueOpen(), isFalse);
+    test('push data type picks the screen to open', () {
+      expect(pushTargetOf({'type': 'rescue'}), PushTarget.rescue);
+      expect(pushTargetOf({'type': 'notification', 'refId': 'a1'}), PushTarget.notifications);
+      expect(pushTargetOf({'type': 'admin', 'kind': 'adoption'}), PushTarget.admin);
+      expect(pushTargetOf({'type': 'other'}), isNull);
+      expect(pushTargetOf({}), isNull);
+
+      setPendingPushOpenForTest(PushTarget.admin);
+      expect(takePendingPushOpen(), PushTarget.admin);
+      expect(takePendingPushOpen(), isNull);
     });
   });
 
