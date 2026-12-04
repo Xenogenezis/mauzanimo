@@ -60,8 +60,12 @@
 
   var params = new URLSearchParams(window.location.search);
   var mode = params.get('mode');
+  // Firebase's own page already confirmed the address and its "Continue"
+  // button brought the person here (continue URL set by the app in
+  // lib/utils/email_verification.dart).
+  var continued = !mode && params.get('verified') === '1';
 
-  if (mode !== 'verifyEmail') {
+  if (mode !== 'verifyEmail' && !continued) {
     window.location.replace(FIREBASE_HANDLER + window.location.search);
     return;
   }
@@ -115,10 +119,7 @@
       })
       .then(function (r) {
         if (r.ok) {
-          show('ok', t.ok_title, isAndroid ? t.ok_body_android : t.ok_body);
-          // Try to switch to the app straight away; the button stays in case
-          // the browser wants a tap first.
-          if (isAndroid) window.location.href = ANDROID_INTENT;
+          succeeded();
           return;
         }
         var msg = (r.data && r.data.error && r.data.error.message) || '';
@@ -133,5 +134,16 @@
       });
   }
 
-  verify();
+  function succeeded() {
+    show('ok', t.ok_title, isAndroid ? t.ok_body_android : t.ok_body);
+    // Try to switch to the app straight away; the button stays in case the
+    // browser wants a tap first.
+    if (isAndroid) window.location.href = ANDROID_INTENT;
+  }
+
+  if (continued) {
+    succeeded();
+  } else {
+    verify();
+  }
 })();

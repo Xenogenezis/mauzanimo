@@ -38,12 +38,22 @@ Future<void> setAuthEmailLanguage(String appLanguage) async {
   }
 }
 
+/// Where Firebase's "Continue" button goes after the address is confirmed:
+/// web/v/ on the website, which opens the Android app (or the website).
+String verifyContinueUrl(String appLanguage) => Uri.https(
+      'stray-pets-mu.web.app',
+      '/v/',
+      {'verified': '1', 'lang': ['en', 'fr', 'mfe'].contains(appLanguage) ? appLanguage : 'en'},
+    ).toString();
+
 /// Sends (or re-sends) the verification link. Returns false when it could
 /// not be sent (offline, or Firebase's rate limit).
 Future<bool> sendVerificationEmail(User user, {String? languageCode}) async {
   try {
     if (languageCode != null) await setAuthEmailLanguage(languageCode);
-    await user.sendEmailVerification();
+    await user.sendEmailVerification(
+      ActionCodeSettings(url: verifyContinueUrl(languageCode ?? 'en')),
+    );
     return true;
   } catch (_) {
     return false;

@@ -10,6 +10,12 @@ void main() {
     expect(authEmailLanguage('de'), 'en');
   });
 
+  test('the continue button leads to the verify page in the app language', () {
+    expect(verifyContinueUrl('fr'), 'https://stray-pets-mu.web.app/v/?verified=1&lang=fr');
+    expect(verifyContinueUrl('mfe'), endsWith('lang=mfe'));
+    expect(verifyContinueUrl('de'), endsWith('lang=en'));
+  });
+
   group('needsEmailVerification', () {
     test('an unverified email + password account must verify', () {
       expect(needsEmailVerification(emailVerified: false, providerIds: ['password']), isTrue);
