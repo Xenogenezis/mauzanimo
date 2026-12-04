@@ -33,22 +33,34 @@ class VerifyEmailScreen extends StatefulWidget {
   State<VerifyEmailScreen> createState() => _VerifyEmailScreenState();
 }
 
-class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
+class _VerifyEmailScreenState extends State<VerifyEmailScreen> with WidgetsBindingObserver {
   Timer? _timer;
   int _cooldown = 0;
   bool _checking = false;
   bool _sending = false;
+  bool _done = false;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     if (widget.justSent) _startCooldown();
+    // The link may have been clicked before the app was opened.
+    if (!widget.justSent) WidgetsBinding.instance.addPostFrameCallback((_) => _check(quiet: true));
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     super.dispose();
+  }
+
+  // Back from the email app or the "Open the MauZanimo app" button on the
+  // verification page: carry on without asking for a tap.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _check(quiet: true);
   }
 
   String _t(String key) => AppStrings.get(key, context.read<LanguageProvider>().lang);
@@ -83,15 +95,19 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
     }
   }
 
-  Future<void> _check() async {
-    setState(() => _checking = true);
+  /// [quiet] checks run on their own (screen opened, app resumed): no
+  /// spinner and no "not yet" message.
+  Future<void> _check({bool quiet = false}) async {
+    if (_done || _checking || !mounted) return;
+    if (!quiet) setState(() => _checking = true);
     final verified = await refreshEmailVerified();
-    if (!mounted) return;
+    if (!mounted || _done) return;
     setState(() => _checking = false);
     if (!verified) {
-      _snack('verify_not_yet');
+      if (!quiet) _snack('verify_not_yet');
       return;
     }
+    _done = true;
     // Screens that watch the auth state pick up the verified account.
     context.read<AuthProvider>().refreshUser();
     _snack('verify_success');
@@ -139,7 +155,7 @@ class _VerifyEmailScreenState extends State<VerifyEmailScreen> {
             const SizedBox(height: 32),
             ElevatedButton(
               key: const ValueKey('verify-check'),
-              onPressed: _checking ? null : _check,
+              onPressed: _checking ? null : () => _check(),
               child: _checking
                   ? const SizedBox(
                       height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))

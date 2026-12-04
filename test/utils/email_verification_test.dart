@@ -3,6 +3,13 @@ import 'package:stray_pets_mu/lang/strings_account.dart';
 import 'package:stray_pets_mu/utils/email_verification.dart';
 
 void main() {
+  test('emails go out in the app language; Kreol gets French', () {
+    expect(authEmailLanguage('en'), 'en');
+    expect(authEmailLanguage('fr'), 'fr');
+    expect(authEmailLanguage('mfe'), 'fr');
+    expect(authEmailLanguage('de'), 'en');
+  });
+
   group('needsEmailVerification', () {
     test('an unverified email + password account must verify', () {
       expect(needsEmailVerification(emailVerified: false, providerIds: ['password']), isTrue);

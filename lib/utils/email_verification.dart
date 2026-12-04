@@ -23,14 +23,26 @@ bool userNeedsEmailVerification(User? user) =>
       providerIds: user.providerData.map((p) => p.providerId),
     );
 
+/// Firebase's email/SMS language for an app language. Kreol has no Firebase
+/// template; French is the closest.
+String authEmailLanguage(String appLanguage) =>
+    appLanguage == 'mfe' ? 'fr' : (appLanguage == 'fr' ? 'fr' : 'en');
+
+/// Makes the next Firebase email (verification, password reset) use the
+/// app's language. Never throws.
+Future<void> setAuthEmailLanguage(String appLanguage) async {
+  try {
+    await FirebaseAuth.instance.setLanguageCode(authEmailLanguage(appLanguage));
+  } catch (_) {
+    // Keep Firebase's default (English).
+  }
+}
+
 /// Sends (or re-sends) the verification link. Returns false when it could
 /// not be sent (offline, or Firebase's rate limit).
 Future<bool> sendVerificationEmail(User user, {String? languageCode}) async {
   try {
-    if (languageCode != null) {
-      // Kreol has no Firebase email template; French is the closest.
-      await FirebaseAuth.instance.setLanguageCode(languageCode == 'mfe' ? 'fr' : languageCode);
-    }
+    if (languageCode != null) await setAuthEmailLanguage(languageCode);
     await user.sendEmailVerification();
     return true;
   } catch (_) {

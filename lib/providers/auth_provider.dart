@@ -56,6 +56,16 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Asks Firebase whether the address was confirmed meanwhile (the person
+  /// clicked the emailed link and came back to the app). Returns true once
+  /// it is; does nothing for accounts that don't need verification.
+  Future<bool> checkEmailVerified() async {
+    if (!needsEmailVerification) return isAuthenticated;
+    final verified = await refreshEmailVerified();
+    if (verified) refreshUser();
+    return verified;
+  }
+
   /// The account has the admin or superAdmin role.
   bool get isAdmin => _userProfile?.isAdmin ?? false;
 

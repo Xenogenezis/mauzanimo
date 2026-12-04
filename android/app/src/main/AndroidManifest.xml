@@ -38,6 +38,18 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- "Open the MauZanimo app" on the email verification page
+                 (web/v/verify.js). It only brings the app forward; the
+                 verify screen then sees the confirmed address. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="mauzanimo" android:host="verified"/>
+            </intent-filter>
+            <!-- The app has no named routes: don't let Flutter treat the
+                 link above as one. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

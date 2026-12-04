@@ -22,13 +22,35 @@ class HomeScreen extends StatefulWidget {
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _currentIndex = 0;
   final List<Widget> _screens = [const PetListScreen(), const FavouritesScreen(), const ProfileScreen()];
 
   @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // The email link may have been clicked while the app was closed or in the
+  // background: drop the "confirm your email" banner without a tap.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _checkEmailVerified();
+  }
+
+  void _checkEmailVerified() {
+    final auth = context.read<AuthProvider>();
+    if (auth.needsEmailVerification) auth.checkEmailVerified();
+  }
+
+  @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _checkEmailVerified();
+    });
     // The app was opened by tapping a phone notification.
     final target = takePendingPushOpen();
     if (target != null) {

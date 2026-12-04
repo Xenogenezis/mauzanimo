@@ -88,6 +88,7 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
     try {
+      await setAuthEmailLanguage(lang);
       await FirebaseAuth.instance.sendPasswordResetEmail(email: _emailController.text.trim());
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
