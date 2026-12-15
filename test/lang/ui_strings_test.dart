@@ -102,7 +102,7 @@ void main() {
 
       expect(find.text('About MauZanimo'), findsOneWidget);
       expect(find.text('Every animal matters'), findsOneWidget);
-      expect(find.text('Version 1.0.0'), findsOneWidget);
+      expect(find.text('Version $kAppVersion'), findsOneWidget);
     });
 
     testWidgets('value tiles follow the dark colour scheme', (tester) async {
