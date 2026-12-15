@@ -76,7 +76,8 @@
     var stored = null;
     try { stored = JSON.parse(window.localStorage.getItem('flutter.language')); } catch (e) { /* none */ }
     if (TEXT[stored]) return stored;
-    var l = (params.get('lang') || '').slice(0, 2).toLowerCase();
+    // 'mfe' is three letters; regional codes such as 'fr-FR' keep the first part.
+    var l = (params.get('lang') || '').toLowerCase().split(/[-_]/)[0];
     return TEXT[l] ? l : 'en';
   }
 
