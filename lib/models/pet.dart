@@ -23,6 +23,9 @@ class Pet {
   /// One of kDistricts (utils/districts.dart), or null on older posts.
   final String? district;
 
+  /// The Facebook or Instagram post the listing was made from, if any.
+  final String? sourceUrl;
+
   /// Hidden by a moderator after a report; lists filter these out.
   final bool hidden;
 
@@ -46,6 +49,7 @@ class Pet {
     this.createdAt,
     this.adoptionFee,
     this.district,
+    this.sourceUrl,
     this.hidden = false,
   });
 
@@ -74,6 +78,7 @@ class Pet {
           ? AdoptionFee.fromMap(map['adoptionFee'] as Map<String, dynamic>)
           : null,
       hidden: map['hidden'] == true,
+      sourceUrl: map['sourceUrl'] is String ? map['sourceUrl'] as String : null,
       district: map['district'] is String ? map['district'] as String : null,
     );
   }
@@ -97,6 +102,7 @@ class Pet {
       'isUserUpload': isUserUpload,
       'adoptionFee': adoptionFee?.toMap(),
       if (district != null) 'district': district,
+      if (sourceUrl != null) 'sourceUrl': sourceUrl,
     };
   }
 
@@ -120,6 +126,7 @@ class Pet {
     DateTime? createdAt,
     AdoptionFee? adoptionFee,
     String? district,
+    String? sourceUrl,
     bool? hidden,
   }) {
     return Pet(
@@ -143,6 +150,7 @@ class Pet {
       adoptionFee: adoptionFee ?? this.adoptionFee,
       hidden: hidden ?? this.hidden,
       district: district ?? this.district,
+      sourceUrl: sourceUrl ?? this.sourceUrl,
     );
   }
 }

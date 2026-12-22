@@ -18,6 +18,7 @@ import 'package:flutter/gestures.dart';
 import 'package:stray_pets_mu/lang/app_strings.dart';
 import 'package:stray_pets_mu/providers/language_provider.dart';
 import 'package:stray_pets_mu/screens/pets/adopt_poster_screen.dart';
+import 'package:stray_pets_mu/utils/shared_post.dart';
 import 'package:stray_pets_mu/utils/similar_pets.dart';
 import 'package:stray_pets_mu/widgets/report_button.dart';
 
@@ -128,6 +129,15 @@ class PetDetailScreen extends StatelessWidget {
                   Text(pet['description'] ?? 'No description available.',
                     style: TextStyle(fontSize: 14, color: AppTheme.textDark.withOpacity(0.7), height: 1.6)),
                   const SizedBox(height: 24),
+                  // Checked again here: only Facebook and Instagram links open.
+                  if (cleanSourceUrl(pet['sourceUrl'] as String?) case final source?) ...[
+                    TextButton.icon(
+                      onPressed: () => launchUrl(Uri.parse(source), mode: LaunchMode.externalApplication),
+                      icon: const Icon(Icons.open_in_new, size: 18),
+                      label: Text(AppStrings.get('share_original', _langOf(context))),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                   const Text('Health Status', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textDark)),
                   const SizedBox(height: 8),
                   Row(children: [

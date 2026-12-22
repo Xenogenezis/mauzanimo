@@ -72,6 +72,14 @@ main() → Firebase.initializeApp() → ChangeNotifierProvider(LanguageProvider)
 **Sightings:** `sightings` collection, photo + `geo` GeoPoint, optional `lostReportId`
 linking to a `lostfound` doc. Screens in `lib/screens/sightings/`.
 
+**Listing from a shared post (Android):** "MauZanimo" in Android's Share menu
+(`ShareActivity.kt`) passes a post's text, link or screenshot to `UploadPetScreen`
+via `lib/utils/share_inbox.dart`. Text in screenshots is read on the phone with
+ML Kit (`ShareReader.kt`); `lib/utils/shared_post.dart` turns it into form values.
+Without the owner's agreement the listing goes to `pet_submissions` (readable only
+by the sender and admins, because `pets` is public) until an admin approves it in
+"Shared listings". Keep `sourceUrlOk()` in the rules and `cleanSourceUrl()` in step.
+
 ### Directory Structure
 
 ```

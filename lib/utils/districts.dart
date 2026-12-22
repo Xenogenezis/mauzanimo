@@ -132,6 +132,49 @@ String? districtFromText(String? text) {
   return null;
 }
 
+/// Place names that are also ordinary words or pet names ("Olivia is 2"),
+/// trusted in running text only after a word like "in" or "dans".
+const Set<String> _ambiguousPlaces = {
+  'olivia', 'alma', 'phoenix', 'providence', 'cottage', 'palma', 'verdun',
+  'albion', 'melrose', 'arsenal', 'britannia', 'highlands', 'helvetia',
+  'amaury', 'ferney', 'cluny', 'surinam',
+};
+
+final RegExp _placeLeadIn = RegExp(
+    r'(?: in| at| near| around| to| dans| a| pres de| region| cote| location| lieu| kot| dan| laba)$');
+
+const Set<String> _smallWords = {'du', 'de', 'des', 'd', 'l', 'la', 'le', 'en', 'aux', 'au', 'sur'};
+
+/// The first known town or village mentioned in a longer text such as a
+/// social media post, with its district. A place introduced by "in", "at",
+/// "dans"... wins over one mentioned in passing. Null when none is found.
+({String name, String district})? placeInText(String? text) {
+  if (text == null || text.trim().isEmpty) return null;
+  final norm = _normalise(text);
+  ({int at, String place})? introduced, passing;
+  for (final place in _placesByLength) {
+    var at = norm.indexOf(' $place ');
+    while (at >= 0) {
+      if (_placeLeadIn.hasMatch(norm.substring(0, at))) {
+        if (introduced == null || at < introduced.at) introduced = (at: at, place: place);
+      } else if (!_ambiguousPlaces.contains(place)) {
+        if (passing == null || at < passing.at) passing = (at: at, place: place);
+      }
+      at = norm.indexOf(' $place ', at + 1);
+    }
+  }
+  final found = introduced ?? passing;
+  if (found == null) return null;
+  final words = found.place.split(' ');
+  final name = [
+    for (var i = 0; i < words.length; i++)
+      i > 0 && _smallWords.contains(words[i])
+          ? words[i]
+          : words[i][0].toUpperCase() + words[i].substring(1),
+  ].join(' ');
+  return (name: name, district: _places[found.place]!);
+}
+
 /// Nearest district centre to a map pin, or null for points far outside
 /// Mauritius and Rodrigues (more than 60 km from every centre).
 String? districtFromPoint(double? lat, double? lng) {

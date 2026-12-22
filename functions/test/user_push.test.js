@@ -58,6 +58,7 @@ test('admin alerts describe the submission', () => {
     'Cat à Grand Baie.',
   );
   assert.equal(buildAdminNotification('pet', {}, 'mfe').body, 'Enn itilizater finn met enn zanimo. Verifye li silvouple.');
+  assert.equal(buildAdminNotification('submission', { name: 'Bella' }, 'en').body, 'Bella was shared from a post. Please check with the owner.');
   for (const kind of ADMIN_KINDS) {
     for (const lang of ['en', 'fr', 'mfe']) {
       const n = buildAdminNotification(kind, {}, lang);

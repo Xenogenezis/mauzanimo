@@ -67,3 +67,8 @@ android {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Reads the text in a shared screenshot, on the phone itself (ShareReader.kt).
+    implementation("com.google.mlkit:text-recognition:16.0.1")
+}

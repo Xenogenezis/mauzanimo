@@ -56,6 +56,7 @@ class AccountCollectionPlan {
 /// Mirrors firestore.rules: change both together.
 const List<AccountCollectionPlan> accountDeletionPlan = [
   AccountCollectionPlan('pets', 'uploadedBy', AccountDataAction.delete),
+  AccountCollectionPlan('pet_submissions', 'submittedBy', AccountDataAction.delete),
   AccountCollectionPlan('lostfound', 'userId', AccountDataAction.delete),
   AccountCollectionPlan('sightings', 'reporterId', AccountDataAction.delete),
   AccountCollectionPlan('favourites', 'userId', AccountDataAction.delete),
@@ -93,6 +94,7 @@ const List<AccountCollectionPlan> accountExportPlan = [
   AccountCollectionPlan('rescue_subscribers', null, AccountDataAction.keep),
   AccountCollectionPlan('push_tokens', null, AccountDataAction.keep),
   AccountCollectionPlan('pets', 'uploadedBy', AccountDataAction.keep),
+  AccountCollectionPlan('pet_submissions', 'submittedBy', AccountDataAction.keep),
   AccountCollectionPlan('lostfound', 'userId', AccountDataAction.keep),
   AccountCollectionPlan('sightings', 'reporterId', AccountDataAction.keep),
   AccountCollectionPlan('favourites', 'userId', AccountDataAction.keep),

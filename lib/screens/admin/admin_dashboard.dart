@@ -4,6 +4,7 @@ import 'package:stray_pets_mu/theme/app_theme.dart';
 import 'package:stray_pets_mu/screens/admin/add_pet_screen.dart';
 import 'package:stray_pets_mu/screens/admin/add_event_screen.dart';
 import 'package:stray_pets_mu/screens/admin/inquiries_screen.dart';
+import 'package:stray_pets_mu/screens/admin/pet_submissions_view.dart';
 import 'package:stray_pets_mu/screens/admin/adoption_management_screen.dart';
 import 'package:stray_pets_mu/models/user_role.dart';
 import 'package:stray_pets_mu/models/verification_badge.dart';
@@ -118,6 +119,16 @@ class _OverviewTab extends StatelessWidget {
             onTap: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const AddPetScreen()),
+            ),
+          ),
+          const SizedBox(height: 12),
+          _ActionTile(
+            icon: Icons.ios_share,
+            title: 'Shared listings',
+            subtitle: 'Pets from other people\'s posts, to approve',
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const PetSubmissionsScreen()),
             ),
           ),
           const SizedBox(height: 12),

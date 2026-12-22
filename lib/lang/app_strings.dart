@@ -12,6 +12,7 @@ import 'strings_alerts.dart';
 import 'strings_rescue.dart';
 import 'strings_terms.dart';
 import 'strings_district.dart';
+import 'strings_share.dart';
 
 class AppStrings {
   static Map<String, Map<String, String>> translations = {
@@ -1290,6 +1291,7 @@ class AppStrings {
     rescueStrings,
     termsStrings,
     districtStrings,
+    shareStrings,
   ];
 
   static String? _lookup(String key, String lang) {

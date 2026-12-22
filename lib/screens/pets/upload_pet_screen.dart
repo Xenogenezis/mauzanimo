@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart' show compute, kIsWeb;
 import 'dart:typed_data';
 import 'package:stray_pets_mu/utils/image_upload.dart';
 import 'package:flutter/material.dart';
@@ -12,9 +12,17 @@ import 'package:provider/provider.dart';
 import 'package:stray_pets_mu/providers/language_provider.dart';
 import 'package:stray_pets_mu/utils/districts.dart';
 import 'package:stray_pets_mu/widgets/district_field.dart';
+import 'package:stray_pets_mu/lang/app_strings.dart';
+import 'package:stray_pets_mu/repositories/pet_submission_repository.dart';
+import 'package:stray_pets_mu/screens/pets/crop_photo_screen.dart';
+import 'package:stray_pets_mu/utils/offline_write.dart';
+import 'package:stray_pets_mu/utils/share_inbox.dart';
+import 'package:stray_pets_mu/utils/shared_post.dart';
 
 class UploadPetScreen extends StatefulWidget {
-  const UploadPetScreen({super.key});
+  /// A post shared from another app: the form opens filled in from it.
+  final SharedContent? shared;
+  const UploadPetScreen({super.key, this.shared});
   @override
   State<UploadPetScreen> createState() => _UploadPetScreenState();
 }
@@ -36,6 +44,100 @@ bool _isLoading = false;
   final _picker = ImagePicker();
   final _types = ['dogs', 'cats', 'others'];
   final _genders = ['Male', 'Female'];
+
+  // --- Listing made from a shared post ---
+  bool get _fromShare => widget.shared != null;
+  String? _sourceUrl;
+  bool _reading = false;
+  bool _linkOnly = false;
+  /// The owner's agreement. Without it an admin checks the listing first.
+  bool _ownerAgreed = false;
+  /// The full picture behind [_previewBytes], so it can be cropped again.
+  Uint8List? _original;
+  Rect _crop = const Rect.fromLTRB(0, 0, 1, 1);
+
+  @override
+  void initState() {
+    super.initState();
+    final shared = widget.shared;
+    if (shared == null) return;
+    final post = parseSharedPost(shared.text);
+    _fill(post);
+    _linkOnly = post.isLinkOnly && shared.image == null;
+    if (shared.image != null) _useScreenshot(shared.image!);
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_nameController, _locationController, _descriptionController, _ageController, _contactController]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  String _s(String key) => AppStrings.get(key, Provider.of<LanguageProvider>(context, listen: false).lang);
+
+  /// Puts what was read from the post in the fields that are still empty.
+  void _fill(SharedPost post) {
+    void set(TextEditingController c, String? value) {
+      if (c.text.trim().isEmpty && value != null) c.text = value;
+    }
+    set(_nameController, post.name);
+    set(_ageController, post.age);
+    set(_locationController, post.location);
+    set(_descriptionController, post.description);
+    set(_contactController, post.contact);
+    _sourceUrl ??= post.sourceUrl;
+    _district ??= post.district;
+    _type = post.type ?? _type;
+    _gender = post.gender ?? _gender;
+    _vaccinated |= post.vaccinated;
+    _sterilized |= post.sterilized;
+    _dewormed |= post.dewormed;
+  }
+
+  /// Reads a screenshot (or photo) of the post: its text fills the form and
+  /// the part with the pet becomes the photo.
+  Future<void> _useScreenshot(Uint8List bytes) async {
+    if (mounted) setState(() => _reading = true);
+    final lines = await ShareInbox.instance.readText(bytes);
+    final area = suggestPhotoArea(lines) ?? const Rect.fromLTRB(0, 0, 1, 1);
+    final photo = await compute(cropToUpload, CropJob(bytes, area));
+    if (!mounted) return;
+    setState(() {
+      _reading = false;
+      _fill(parseSharedPost(postTextFromScreenshot(lines)));
+      if (photo != null) {
+        _linkOnly = false;
+        _original = bytes;
+        _crop = area;
+        _previewBytes = photo;
+      }
+    });
+    if (photo == null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_s('share_unreadable'))));
+    }
+  }
+
+  Future<void> _pickScreenshot() async {
+    // Full size: small text is unreadable once the picker has shrunk it.
+    final picked = await _picker.pickImage(source: ImageSource.gallery);
+    if (picked != null) await _useScreenshot(await picked.readAsBytes());
+  }
+
+  Future<void> _cropPhoto() async {
+    final original = _original;
+    if (original == null) return;
+    final area = await Navigator.push<Rect>(
+      context, MaterialPageRoute(builder: (_) => CropPhotoScreen(image: original, initial: _crop)));
+    if (area == null || !mounted) return;
+    final photo = await compute(cropToUpload, CropJob(original, area));
+    if (photo == null || !mounted) return;
+    setState(() {
+      _crop = area;
+      _previewBytes = photo;
+    });
+  }
 
   Future<bool> _requestCameraPermission() async {
     if (kIsWeb) return true;
@@ -88,7 +190,10 @@ bool _isLoading = false;
       _showSizeError(context);
       return;
     }
-    setState(() => _previewBytes = bytes);
+    setState(() {
+      _previewBytes = bytes;
+      _original = null;
+    });
   }
 
   Future<void> _pickFromGallery() async {
@@ -158,7 +263,7 @@ bool _isLoading = false;
 
   Future<void> _submit() async {
     if (_nameController.text.isEmpty || _locationController.text.isEmpty || _contactController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please fill in all required fields')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_s('share_required'))));
       return;
     }
     setState(() => _isLoading = true);
@@ -170,7 +275,8 @@ bool _isLoading = false;
       }
       final user = FirebaseAuth.instance.currentUser;
       final district = _district ?? districtFromText(_locationController.text);
-      await FirebaseFirestore.instance.collection('pets').add({
+      final listing = <String, dynamic>{
+        if (_sourceUrl != null) 'sourceUrl': _sourceUrl,
         if (district != null) 'district': district,
         'name': _nameController.text.trim(),
         'type': _type,
@@ -182,17 +288,23 @@ bool _isLoading = false;
         'vaccinated': _vaccinated,
         'sterilized': _sterilized,
         'dewormed': _dewormed,
-'status': 'available',
         'contact': _contactController.text.trim(),
-        'uploadedBy': user?.uid,
-        'isUserUpload': true,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-      setState(() => _submitted = true);
+      };
+      // Someone else's pet goes to the private review queue, not the app.
+      await writeOfflineFirst(_needsReview
+          ? PetSubmissionRepository().submit(listing, user!.uid)
+          : FirebaseFirestore.instance.collection('pets').add({
+              ...listing,
+              'status': 'available',
+              'uploadedBy': user?.uid,
+              'isUserUpload': true,
+              'createdAt': FieldValue.serverTimestamp(),
+            }));
+      if (mounted) setState(() => _submitted = true);
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Something went wrong please try again')));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_s('share_failed'))));
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -204,14 +316,38 @@ bool _isLoading = false;
     );
   }
 
+  bool get _needsReview => _fromShare && !_ownerAgreed;
+
+  Widget _shareBanner() => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(color: AppTheme.accent.withOpacity(0.2), borderRadius: BorderRadius.circular(12)),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        if (_reading)
+          const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppTheme.primary))
+        else
+          const Icon(Icons.ios_share, color: AppTheme.primary),
+        const SizedBox(width: 12),
+        Expanded(child: Text(
+          _s(_reading ? 'share_reading' : _linkOnly ? 'share_banner_link' : 'share_banner'),
+          style: const TextStyle(fontSize: 13))),
+      ]),
+      if (!_reading && _original == null) TextButton.icon(
+        onPressed: _pickScreenshot,
+        icon: const Icon(Icons.screenshot_outlined, size: 18),
+        label: Text(_s('share_add_screenshot')),
+      ),
+    ]),
+  );
+
   Widget _success() => Center(child: Padding(padding: const EdgeInsets.all(32), child: Column(
     mainAxisAlignment: MainAxisAlignment.center,
     children: [
       const Icon(Icons.check_circle_outline, size: 100, color: AppTheme.primary),
       const SizedBox(height: 24),
-      Text(_t(context, 'Pet Listed!', 'Animal publie!'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.textDark)),
+      Text(_needsReview ? _s('share_sent_title') : _t(context, 'Pet Listed!', 'Animal publie!'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppTheme.textDark)),
       const SizedBox(height: 12),
-      Text(_t(context, 'Your pet has been listed for adoption. We hope they find a loving home soon!', 'Votre animal a ete mis en adoption. Nous esperons qu\'il trouvera un foyer aimant bientot!'),
+      Text(_needsReview ? _s('share_sent_body') : _t(context, 'Your pet has been listed for adoption. We hope they find a loving home soon!', 'Votre animal a ete mis en adoption. Nous esperons qu\'il trouvera un foyer aimant bientot!'),
         textAlign: TextAlign.center, style: const TextStyle(fontSize: 14, color: Colors.grey, height: 1.6)),
       const SizedBox(height: 32),
       ElevatedButton(
@@ -222,7 +358,7 @@ bool _isLoading = false;
   Widget _form() => SingleChildScrollView(padding: const EdgeInsets.all(24), child: Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Container(
+      if (_fromShare) _shareBanner() else Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(color: AppTheme.primary.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
         child: Row(children: [
@@ -261,11 +397,18 @@ bool _isLoading = false;
       ),
       if (_previewBytes != null) ...[
         const SizedBox(height: 8),
-        Center(child: TextButton.icon(
-          onPressed: _showImageOptions,
-          icon: const Icon(Icons.edit, size: 16),
-          label: Text(_t(context, 'Change Photo', 'Changer la photo')),
-        )),
+        Center(child: Wrap(children: [
+          TextButton.icon(
+            onPressed: _showImageOptions,
+            icon: const Icon(Icons.edit, size: 16),
+            label: Text(_t(context, 'Change Photo', 'Changer la photo')),
+          ),
+          if (_original != null) TextButton.icon(
+            onPressed: _cropPhoto,
+            icon: const Icon(Icons.crop, size: 16),
+            label: Text(_s('share_crop')),
+          ),
+        ])),
       ],
       const SizedBox(height: 16),
       _f(_nameController, 'Pet Name', Icons.pets),
@@ -331,12 +474,22 @@ bool _isLoading = false;
         activeThumbColor: AppTheme.primary, onChanged: (v) => setState(() => _sterilized = v)),
       SwitchListTile(title: Text(_t(context, 'Dewormed', 'Vermifuge')), value: _dewormed,
         activeThumbColor: AppTheme.primary, onChanged: (v) => setState(() => _dewormed = v)),
+      if (_fromShare) CheckboxListTile(
+        key: const Key('owner-agreed'),
+        contentPadding: EdgeInsets.zero,
+        controlAffinity: ListTileControlAffinity.leading,
+        activeColor: AppTheme.primary,
+        value: _ownerAgreed,
+        onChanged: (v) => setState(() => _ownerAgreed = v ?? false),
+        title: Text(_s('share_consent')),
+        subtitle: Text(_s(_ownerAgreed ? 'share_consent_on' : 'share_consent_off')),
+      ),
       const SizedBox(height: 32),
       SizedBox(width: double.infinity, child: ElevatedButton(
-        onPressed: _isLoading ? null : _submit,
+        onPressed: _isLoading || _reading ? null : _submit,
         child: _isLoading
           ? const CircularProgressIndicator(color: Colors.white)
-          : Text(_t(context, 'List My Pet', 'Publier mon animal'), style: const TextStyle(fontSize: 16)))),
+          : Text(_needsReview ? _s('share_send_review') : _t(context, 'List My Pet', 'Publier mon animal'), style: const TextStyle(fontSize: 16)))),
       const SizedBox(height: 20),
     ]));
 

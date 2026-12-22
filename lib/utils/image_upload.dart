@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' show Rect;
 
 import 'package:flutter/foundation.dart' show compute;
 import 'package:image/image.dart' as img;
@@ -69,4 +70,59 @@ Uint8List shrinkImageToFit(Uint8List bytes, {int maxBytes = kMaxUploadImageBytes
     if (out.length <= maxBytes) break;
   }
   return out;
+}
+
+/// [img.decodeImage] throws on some damaged or non-image files.
+img.Image? _decodeOrNull(Uint8List bytes) {
+  try {
+    return img.decodeImage(bytes);
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Width / height of [bytes] as displayed, or null when it is not an image.
+double? imageAspectRatio(Uint8List bytes) {
+  final decoded = _decodeOrNull(bytes);
+  if (decoded == null) return null;
+  final image = img.bakeOrientation(decoded);
+  return image.width / image.height;
+}
+
+/// The part of a photo inside [CropJob.area] (fractions 0..1 of the upright
+/// photo) as a JPEG small enough to store, without metadata. Null when the
+/// bytes are not an image. Run it with `compute`.
+Uint8List? cropToUpload(CropJob job) {
+  final decoded = _decodeOrNull(job.bytes);
+  if (decoded == null) return null;
+  var image = img.bakeOrientation(decoded);
+  final a = job.area;
+  final x = (a.left * image.width).round().clamp(0, image.width - 1);
+  final y = (a.top * image.height).round().clamp(0, image.height - 1);
+  image = img.copyCrop(
+    image,
+    x: x,
+    y: y,
+    width: (a.width * image.width).round().clamp(1, image.width - x),
+    height: (a.height * image.height).round().clamp(1, image.height - y),
+  );
+  if (math.max(image.width, image.height) > _pickSide) {
+    image = img.copyResize(
+      image,
+      width: image.width >= image.height ? _pickSide : null,
+      height: image.width >= image.height ? null : _pickSide,
+      interpolation: img.Interpolation.average,
+    );
+  }
+  // A PNG screenshot can carry its own text and location chunks.
+  image.exif = img.ExifData();
+  image.textData = null;
+  return shrinkImageToFit(img.encodeJpg(image, quality: _pickQuality));
+}
+
+/// Input of [cropToUpload].
+class CropJob {
+  final Uint8List bytes;
+  final Rect area;
+  const CropJob(this.bytes, this.area);
 }

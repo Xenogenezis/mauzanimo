@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:stray_pets_mu/screens/admin/pet_submissions_view.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/adoption.dart';
@@ -195,6 +196,8 @@ class _AdminShellState extends State<AdminShell> {
         todo: _fs.collection('reports').where('status', isEqualTo: 'open')),
     _Section('Sightings', Icons.add_location_alt_outlined, () => const _SightingsPage()),
     _Section('Pets', Icons.pets, _pets),
+    _Section('Shared listings', Icons.ios_share, () => const PetSubmissionsView(),
+        todo: _fs.collection('pet_submissions')),
     _Section('Adoptions', Icons.favorite_outline, _adoptions,
         todo: _fs.collection('adoptions').where('currentStage', isEqualTo: 'application')),
     _Section('Inquiries', Icons.mail_outline, _inquiries,

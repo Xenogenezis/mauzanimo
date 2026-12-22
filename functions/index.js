@@ -188,6 +188,7 @@ const ADMIN_ALERTS = {
   inquiries: ['inquiry', 'userId'],
   reports: ['report', 'reporterId'],
   pets: ['pet', 'uploadedBy'],
+  pet_submissions: ['submission', 'submittedBy'],
   rescue_reports: ['rescue', 'reporterId'],
 };
 
@@ -200,7 +201,8 @@ for (const [collection, [kind, ownerField]] of Object.entries(ADMIN_ALERTS)) {
     .onCreate(async (snap, context) => {
       const data = snap.data() || {};
       // Only listings from users need review; admins add pets themselves.
-      if (collection === 'pets' && data.isUserUpload !== true) return null;
+      // A shared listing was already reviewed when an admin published it.
+      if (collection === 'pets' && (data.isUserUpload !== true || data.reviewedBy)) return null;
       await alertAdmins(kind, collection, context.params.docId, data, data[ownerField]);
       return null;
     });

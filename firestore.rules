@@ -173,13 +173,36 @@ service cloud.firestore {
         && validGeo() && districtOk() && saneContent() && noPublicEmail();
     }
 
+    // Optional link to the Facebook or Instagram post a listing was made
+    // from. Mirrors cleanSourceUrl in lib/utils/shared_post.dart.
+    function sourceUrlOk() {
+      let u = request.resource.data.get('sourceUrl', null);
+      return u == null || (u is string && u.size() <= 500
+        && u.matches('https://([a-z0-9-]+[.])*(facebook[.]com|fb[.]com|fb[.]watch|fb[.]me|instagram[.]com)/.*'));
+    }
+
+    // Listings made from someone else's post, waiting for an admin to check
+    // with the owner. Kept out of `pets` because pets are public and these
+    // hold the phone number of a person who has not agreed yet.
+    match /pet_submissions/{id} {
+      allow read, delete: if ownsDoc('submittedBy') || isAdmin();
+      allow create: if createsAsSelf('submittedBy')
+        && keysOnly(['name', 'type', 'location', 'description', 'imageUrl', 'age', 'gender',
+                     'vaccinated', 'sterilized', 'dewormed', 'contact', 'district', 'sourceUrl',
+                     'submittedBy', 'createdAt'])
+        && request.resource.data.get('createdAt', null) == request.time
+        && petFieldsOk() && sourceUrlOk();
+    }
+
     match /pets/{petId} {
       allow read: if true;
       // upload_pet_screen.dart, and Pet.toMap via PetRepository.addPet.
       allow create: if (createsAsSelf('uploadedBy')
           && keysOnly(['name', 'type', 'location', 'description', 'imageUrl', 'age', 'gender',
                        'vaccinated', 'sterilized', 'dewormed', 'status', 'contact', 'uploadedBy',
-                       'uploaderEmail', 'isUserUpload', 'adoptionFee', 'geo', 'district', 'createdAt'])
+                       'uploaderEmail', 'isUserUpload', 'adoptionFee', 'geo', 'district',
+                       'sourceUrl', 'createdAt'])
+          && sourceUrlOk()
           && request.resource.data.get('status', 'available') == 'available'
           && stampedNow('createdAt')
           && petFieldsOk())

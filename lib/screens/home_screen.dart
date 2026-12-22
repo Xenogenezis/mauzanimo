@@ -16,6 +16,7 @@ import 'package:stray_pets_mu/screens/notifications/notifications_screen.dart';
 import 'package:stray_pets_mu/widgets/nearby_rescue_banner.dart';
 import 'package:stray_pets_mu/widgets/email_verification_banner.dart';
 import 'package:stray_pets_mu/utils/push_navigation.dart';
+import 'package:stray_pets_mu/utils/share_inbox.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -26,8 +27,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   int _currentIndex = 0;
   final List<Widget> _screens = [const PetListScreen(), const FavouritesScreen(), const ProfileScreen()];
 
+  /// A post shared from another app opens the listing form with it. Someone
+  /// not signed in is asked to first; the share waits for them meanwhile.
+  Future<void> _openShared() async {
+    if (!await ShareInbox.instance.hasPending() || !mounted) return;
+    AuthGuard.requireAuth(context, () async {
+      final shared = await ShareInbox.instance.take();
+      if (shared == null || !mounted) return;
+      Navigator.push(context, MaterialPageRoute(builder: (_) => UploadPetScreen(shared: shared)));
+    });
+  }
+
   @override
   void dispose() {
+    if (ShareInbox.instance.onShared == _openShared) ShareInbox.instance.onShared = null;
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -49,8 +62,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _checkEmailVerified();
+      if (!mounted) return;
+      _checkEmailVerified();
+      _openShared();
     });
+    ShareInbox.instance.onShared = _openShared;
     // The app was opened by tapping a phone notification.
     final target = takePendingPushOpen();
     if (target != null) {
